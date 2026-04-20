@@ -1,0 +1,11 @@
+{
+    "workbench.colorCustomizations": {
+        "editor.lineHighlightBackground": "#1073cf2d",
+        "editor.lineHighlightBorder": "#9fced11f",
+        "activityBar.background": "#243201",
+        "titleBar.activeBackground": "#334602",
+        "titleBar.activeForeground": "#F4FEDB",
+        "titleBar.inactiveBackground": "#243201",
+        "titleBar.inactiveForeground": "#F4FEDB"
+    }
+}
