@@ -19,11 +19,12 @@ type SortKey = keyof H;
 type SortDir = "asc" | "desc";
 
 export default function HoldingsTable({
-  holdings, typeFilter, onTypeFilter,
+  holdings, typeFilter, onTypeFilter, currency = "USD",
 }: {
   holdings: H[];
   typeFilter: string | null;
   onTypeFilter: (t: string | null) => void;
+  currency?: string;
 }) {
   const { t } = useI18n();
   const [sortKey, setSortKey] = useState<SortKey>("market_value");
@@ -103,10 +104,10 @@ export default function HoldingsTable({
                 <td>{h.description ?? "—"}</td>
                 <td>{h.asset_type ?? "—"}</td>
                 <td className="text-right">{fmtNumber(h.quantity, 4)}</td>
-                <td className="text-right">{fmtMoney(h.price)}</td>
-                <td className="text-right font-medium">{fmtMoney(h.market_value)}</td>
+                <td className="text-right">{fmtMoney(h.price, currency)}</td>
+                <td className="text-right font-medium">{fmtMoney(h.market_value, currency)}</td>
                 <td className={`text-right ${(h.unrealized_gl ?? 0) >= 0 ? "text-emerald-700" : "text-red-700"}`}>
-                  {fmtMoney(h.unrealized_gl)}
+                  {fmtMoney(h.unrealized_gl, currency)}
                 </td>
                 <td className="text-right">{h.pct_of_account != null ? `${h.pct_of_account.toFixed(2)}%` : "—"}</td>
               </tr>

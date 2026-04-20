@@ -6,6 +6,7 @@ export const EXTRACTION_PROMPT = `Sos un extractor de datos financieros. Analiz�
 {
   "client_name": "",
   "account_number": "",
+  "currency": "USD|EUR|ARS",
   "period_start": "YYYY-MM-DD",
   "period_end": "YYYY-MM-DD",
   "beginning_value": 0,
@@ -50,13 +51,20 @@ export const EXTRACTION_PROMPT = `Sos un extractor de datos financieros. Analiz�
 Reglas:
 - Si un campo no aparece en el statement, usá null (no inventes datos).
 - Fechas en formato ISO YYYY-MM-DD.
-- Números como floats sin símbolos de moneda.
+- Números como floats sin símbolos de moneda (ni $, USD, €, AR$, ARS, puntos de miles, etc.).
+- "currency" DEBE ser uno de: "USD", "EUR", "ARS".
+  * Detectalo mirando los símbolos y textos del statement:
+    - "$", "US$", "USD", "U.S. Dollars" → "USD"
+    - "€", "EUR", "Euros" → "EUR"
+    - "AR$", "$ (Pesos)", "ARS", "Pesos Argentinos" → "ARS"
+  * Si hay ambigüedad, usá el contexto del broker y del país. Si no podés decidir, devolvé "USD".
 - Asset type debe ser uno de: ETF, Equity, Cash, Bond, Other.
 - Devolvé ÚNICAMENTE el objeto JSON, sin markdown ni explicación.`;
 
 export type ExtractedStatement = {
   client_name: string | null;
   account_number: string | null;
+  currency: "USD" | "EUR" | "ARS" | null;
   period_start: string | null;
   period_end: string | null;
   beginning_value: number | null;

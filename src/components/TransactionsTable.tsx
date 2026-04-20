@@ -26,7 +26,13 @@ function matches(tx: T, f: Filter): boolean {
   return true;
 }
 
-export default function TransactionsTable({ transactions }: { transactions: T[] }) {
+export default function TransactionsTable({
+  transactions,
+  currency = "USD",
+}: {
+  transactions: T[];
+  currency?: string;
+}) {
   const { t } = useI18n();
   const [filter, setFilter] = useState<Filter>("all");
   const rows = useMemo(() => transactions.filter((x) => matches(x, filter)), [transactions, filter]);
@@ -72,10 +78,10 @@ export default function TransactionsTable({ transactions }: { transactions: T[] 
                 <td className="font-mono">{x.symbol ?? "—"}</td>
                 <td className="max-w-sm truncate" title={x.description ?? ""}>{x.description ?? "—"}</td>
                 <td className={`text-right ${(x.amount ?? 0) >= 0 ? "text-emerald-700" : "text-red-700"}`}>
-                  {fmtMoney(x.amount)}
+                  {fmtMoney(x.amount, currency)}
                 </td>
                 <td className={`text-right ${(x.realized_gl ?? 0) >= 0 ? "text-emerald-700" : "text-red-700"}`}>
-                  {fmtMoney(x.realized_gl)}
+                  {fmtMoney(x.realized_gl, currency)}
                 </td>
               </tr>
             ))}

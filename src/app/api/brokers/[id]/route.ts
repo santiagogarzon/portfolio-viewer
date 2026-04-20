@@ -1,13 +1,21 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
+import { isSupportedCurrency } from "@/lib/fx";
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { supabase } = await requireAdmin();
   const { id } = await params;
   const body = await req.json();
+  const patch: Record<string, unknown> = {
+    name: body.name,
+    country: body.country || null,
+  };
+  if (isSupportedCurrency(body.default_currency)) {
+    patch.default_currency = body.default_currency;
+  }
   const { data, error } = await supabase
     .from("brokers")
-    .update({ name: body.name, country: body.country || null })
+    .update(patch)
     .eq("id", id)
     .select()
     .single();

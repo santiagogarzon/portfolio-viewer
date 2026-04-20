@@ -15,6 +15,7 @@ type Client = {
   created_at: string;
   broker_name: string | null;
   last_update: string | null;
+  broker_count?: number;
 };
 
 type Broker = { id: string; name: string };
@@ -144,13 +145,16 @@ export default function ClientsClient({
             <input type="email" className="input" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           </div>
           <div>
-            <label className="block text-sm mb-1">{t("broker")}</label>
+            <label className="block text-sm mb-1">
+              {t("broker")} <span className="text-xs text-slate-400">({t("optional")})</span>
+            </label>
             <select className="input" value={form.broker_id} onChange={(e) => setForm({ ...form, broker_id: e.target.value })}>
               <option value="">—</option>
               {brokers.map((b) => (
                 <option key={b.id} value={b.id}>{b.name}</option>
               ))}
             </select>
+            <p className="text-xs text-slate-500 mt-1">{t("clientBrokerHint")}</p>
           </div>
           <div>
             <label className="block text-sm mb-1">{t("accountNumber")}</label>
@@ -181,7 +185,11 @@ export default function ClientsClient({
               <tr key={c.id}>
                 <td className="font-medium">{c.full_name}</td>
                 <td className="text-slate-600">{c.email}</td>
-                <td>{c.broker_name ?? "—"}</td>
+                <td>
+                  {c.broker_count && c.broker_count > 1
+                    ? `${c.broker_count} ${t("brokers").toLowerCase()}`
+                    : c.broker_name ?? "—"}
+                </td>
                 <td className="font-mono text-xs">{c.account_number ?? "—"}</td>
                 <td className="text-slate-600">{c.last_update ?? "—"}</td>
                 <td>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { fxToUsd, isSupportedCurrency, type Currency } from "@/lib/fx";
 
 function parseYearMonth(periodEnd: string | null) {
   if (!periodEnd) return { year: null, month: null };
@@ -12,25 +13,60 @@ function parseYearMonth(periodEnd: string | null) {
 export async function POST(req: Request) {
   await requireAdmin();
   const body = await req.json();
-  const { client_id, pdf_path, data } = body || {};
+  const { client_id, pdf_path, data, broker_id: explicitBrokerId, currency: explicitCurrency } = body || {};
   if (!client_id || !pdf_path || !data) {
     return NextResponse.json({ error: "missing_fields" }, { status: 400 });
   }
 
   const admin = createSupabaseAdminClient();
-  const { data: client } = await admin.from("clients").select("broker_id").eq("id", client_id).single();
+
+  // Resolve broker: explicit (from upload form) > client's legacy default > null
+  let brokerId: string | null = explicitBrokerId ?? null;
+  if (!brokerId) {
+    const { data: client } = await admin
+      .from("clients")
+      .select("broker_id")
+      .eq("id", client_id)
+      .single();
+    brokerId = client?.broker_id ?? null;
+  }
+
+  // Resolve currency: explicit > extracted > broker default > USD
+  let currency: Currency = "USD";
+  const extractedCcy = typeof data.currency === "string" ? data.currency.toUpperCase() : null;
+  if (isSupportedCurrency(explicitCurrency)) {
+    currency = explicitCurrency;
+  } else if (isSupportedCurrency(extractedCcy)) {
+    currency = extractedCcy;
+  } else if (brokerId) {
+    const { data: broker } = await admin
+      .from("brokers")
+      .select("default_currency")
+      .eq("id", brokerId)
+      .single();
+    if (isSupportedCurrency(broker?.default_currency)) {
+      currency = broker!.default_currency as Currency;
+    }
+  }
 
   const { year, month } = parseYearMonth(data.period_end);
+
+  // Snapshot the FX rate for this statement's period_end. Best-effort —
+  // if upstream fails we still publish, and the dashboard will treat the
+  // statement as unconvertible (i.e. only viewable in native currency).
+  const fx_to_usd = await fxToUsd(currency, data.period_end ?? null).catch(() => null);
 
   const { data: stmt, error: stmtErr } = await admin
     .from("statements")
     .insert({
       client_id,
-      broker_id: client?.broker_id ?? null,
+      broker_id: brokerId,
       period_start: data.period_start,
       period_end: data.period_end,
       year,
       month,
+      currency,
+      fx_to_usd,
       beginning_value: data.beginning_value,
       ending_value: data.ending_value,
       deposits: data.deposits,
@@ -86,5 +122,5 @@ export async function POST(req: Request) {
     if (error) return NextResponse.json({ error: `transactions: ${error.message}` }, { status: 400 });
   }
 
-  return NextResponse.json({ ok: true, statement_id: stmt.id });
+  return NextResponse.json({ ok: true, statement_id: stmt.id, currency, fx_to_usd });
 }

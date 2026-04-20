@@ -140,6 +140,27 @@ const DICT: Dict = {
   withdrawals: { es: "Retiros", en: "Withdrawals" },
   marketAppreciation: { es: "Apreciación de mercado", en: "Market appreciation" },
   expenses: { es: "Gastos", en: "Expenses" },
+  // Multi-broker / multi-currency
+  currency: { es: "Moneda", en: "Currency" },
+  defaultCurrency: { es: "Moneda default", en: "Default currency" },
+  allBrokers: { es: "Todos los brokers", en: "All brokers" },
+  optional: { es: "opcional", en: "optional" },
+  clientBrokerHint: {
+    es: "Default sugerido al subir statements. Los brokers reales se toman de cada statement.",
+    en: "Suggested default when uploading statements. Actual brokers are taken from each statement.",
+  },
+  brokerPerStatementHint: {
+    es: "Se puede cambiar por statement después de extraerlo.",
+    en: "Can be changed per statement after extraction.",
+  },
+  currencyDetectedHint: {
+    es: "Moneda detectada del PDF",
+    en: "Currency detected from PDF",
+  },
+  fxUnavailable: {
+    es: "Tipo de cambio no disponible — mostrando en moneda original donde aplique.",
+    en: "FX rate unavailable — showing in native currency where applicable.",
+  },
 };
 
 type I18nCtx = {

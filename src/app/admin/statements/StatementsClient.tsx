@@ -8,6 +8,8 @@ type Row = {
   id: string;
   client_name: string;
   broker_name: string;
+  currency: string;
+  fx_to_usd: number | null;
   period_start: string | null;
   period_end: string | null;
   status: "draft" | "published";
@@ -47,6 +49,7 @@ export default function StatementsClient({ initial }: { initial: Row[] }) {
             <tr>
               <th>{t("fullName")}</th>
               <th>{t("broker")}</th>
+              <th>{t("currency")}</th>
               <th>{t("period")}</th>
               <th>{t("uploadedOn")}</th>
               <th>{t("status")}</th>
@@ -58,6 +61,14 @@ export default function StatementsClient({ initial }: { initial: Row[] }) {
               <tr key={r.id}>
                 <td className="font-medium">{r.client_name}</td>
                 <td>{r.broker_name}</td>
+                <td className="font-mono text-xs">
+                  {r.currency}
+                  {r.fx_to_usd != null && r.currency !== "USD" && (
+                    <span className="text-slate-400 ml-1">
+                      (1 = {Number(r.fx_to_usd).toPrecision(4)} USD)
+                    </span>
+                  )}
+                </td>
                 <td>{r.period_start ?? "—"} / {r.period_end ?? "—"}</td>
                 <td className="text-slate-600">{new Date(r.created_at).toLocaleString()}</td>
                 <td>
@@ -76,7 +87,7 @@ export default function StatementsClient({ initial }: { initial: Row[] }) {
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={6} className="text-center text-slate-500 py-6">{t("noStatements")}</td></tr>
+              <tr><td colSpan={7} className="text-center text-slate-500 py-6">{t("noStatements")}</td></tr>
             )}
           </tbody>
         </table>

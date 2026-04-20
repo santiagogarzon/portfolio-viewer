@@ -1,23 +1,36 @@
 import { demoScale } from "./demoScale";
 
+/**
+ * ARS tends to show up as very large numbers — drop fraction digits
+ * for readability, and use es-AR grouping.
+ */
+function localeFor(currency: string): string {
+  return currency === "ARS" ? "es-AR" : "en-US";
+}
+function fractionDigitsFor(currency: string, value: number): number {
+  if (currency === "ARS") return 0;
+  // Hide decimals on very large numbers even for USD/EUR
+  return Math.abs(value) >= 100_000 ? 0 : 2;
+}
+
 /** Formats a raw DB amount with demo scaling applied. */
 export function fmtMoney(n: number | null | undefined, currency = "USD") {
   const scaled = demoScale(n);
   if (scaled === null) return "—";
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(localeFor(currency), {
     style: "currency",
     currency,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: fractionDigitsFor(currency, scaled),
   }).format(scaled);
 }
 
 /** Format an amount that is already demo-scaled (e.g. chart tooltip when series values are scaled). */
 export function fmtMoneyPlain(n: number | null | undefined, currency = "USD") {
   if (n === null || n === undefined || Number.isNaN(n)) return "—";
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(localeFor(currency), {
     style: "currency",
     currency,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: fractionDigitsFor(currency, n),
   }).format(n);
 }
 

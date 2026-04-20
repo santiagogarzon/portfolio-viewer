@@ -4,12 +4,15 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 import { fmtMoney } from "@/lib/format";
+import { SUPPORTED_CURRENCIES, type Currency } from "@/lib/currency";
 
 type ClientOpt = { id: string; name: string; broker_id: string | null; broker_name: string | null };
+type BrokerOpt = { id: string; name: string; default_currency: Currency };
 
 type Extracted = {
   client_name: string | null;
   account_number: string | null;
+  currency: Currency | null;
   period_start: string | null;
   period_end: string | null;
   beginning_value: number | null;
@@ -31,14 +34,23 @@ type BatchItem = {
   pdf_path: string | null;
   data: Extracted | null;
   error: string | null;
+  broker_id: string | null;
+  currency: Currency;
 };
 
-export default function UploadClient({ clients }: { clients: ClientOpt[] }) {
+export default function UploadClient({
+  clients,
+  brokers,
+}: {
+  clients: ClientOpt[];
+  brokers: BrokerOpt[];
+}) {
   const { t } = useI18n();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [clientId, setClientId] = useState(clients[0]?.id ?? "");
+  const [brokerId, setBrokerId] = useState<string>(brokers[0]?.id ?? "");
   const [batchItems, setBatchItems] = useState<BatchItem[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -46,6 +58,11 @@ export default function UploadClient({ clients }: { clients: ClientOpt[] }) {
   const [error, setError] = useState<string | null>(null);
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [publishingAll, setPublishingAll] = useState(false);
+
+  function brokerDefaultCurrency(bid: string | null): Currency {
+    if (!bid) return "USD";
+    return brokers.find((b) => b.id === bid)?.default_currency ?? "USD";
+  }
 
   function clearBatch() {
     setBatchItems([]);
@@ -76,6 +93,8 @@ export default function UploadClient({ clients }: { clients: ClientOpt[] }) {
       fd.append("file", file);
 
       const resp = await fetch("/api/upload/extract", { method: "POST", body: fd });
+      const baseBroker = brokerId || null;
+      const defaultCcy = brokerDefaultCurrency(baseBroker);
       if (!resp.ok) {
         const j = await resp.json().catch(() => ({}));
         results.push({
@@ -84,15 +103,25 @@ export default function UploadClient({ clients }: { clients: ClientOpt[] }) {
           pdf_path: null,
           data: null,
           error: typeof j.error === "string" ? j.error : t("somethingWrong"),
+          broker_id: baseBroker,
+          currency: defaultCcy,
         });
       } else {
         const j = await resp.json();
+        const extracted = j.data as Extracted;
+        // Detected currency from PDF wins over broker default. UI still lets admin override.
+        const detected =
+          extracted?.currency && SUPPORTED_CURRENCIES.includes(extracted.currency)
+            ? (extracted.currency as Currency)
+            : defaultCcy;
         results.push({
           id: crypto.randomUUID(),
           fileName: file.name,
           pdf_path: j.pdf_path,
-          data: j.data,
+          data: extracted,
           error: null,
+          broker_id: baseBroker,
+          currency: detected,
         });
       }
       setBatchItems([...results]);
@@ -112,6 +141,10 @@ export default function UploadClient({ clients }: { clients: ClientOpt[] }) {
     );
   }
 
+  function updateItemMeta(itemId: string, patch: Partial<Pick<BatchItem, "broker_id" | "currency">>) {
+    setBatchItems((prev) => prev.map((it) => (it.id === itemId ? { ...it, ...patch } : it)));
+  }
+
   async function publishItem(item: BatchItem) {
     if (!item.data || !item.pdf_path || !clientId) return;
     setPublishingId(item.id);
@@ -119,7 +152,13 @@ export default function UploadClient({ clients }: { clients: ClientOpt[] }) {
     const resp = await fetch("/api/upload/publish", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ client_id: clientId, pdf_path: item.pdf_path, data: item.data }),
+      body: JSON.stringify({
+        client_id: clientId,
+        pdf_path: item.pdf_path,
+        broker_id: item.broker_id,
+        currency: item.currency,
+        data: item.data,
+      }),
     });
     setPublishingId(null);
     if (!resp.ok) {
@@ -140,7 +179,13 @@ export default function UploadClient({ clients }: { clients: ClientOpt[] }) {
       const resp = await fetch("/api/upload/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ client_id: clientId, pdf_path: item.pdf_path, data: item.data }),
+        body: JSON.stringify({
+          client_id: clientId,
+          pdf_path: item.pdf_path,
+          broker_id: item.broker_id,
+          currency: item.currency,
+          data: item.data,
+        }),
       });
       if (!resp.ok) {
         const j = await resp.json().catch(() => ({}));
@@ -161,16 +206,30 @@ export default function UploadClient({ clients }: { clients: ClientOpt[] }) {
       <h1 className="text-2xl font-semibold">{t("upload")}</h1>
 
       <form onSubmit={onExtract} className="card space-y-3">
-        <div>
-          <label className="block text-sm mb-1">{t("selectClient")}</label>
-          <select className="input" value={clientId} onChange={(e) => setClientId(e.target.value)} required>
-            <option value="">—</option>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} {c.broker_name ? `— ${c.broker_name}` : ""}
-              </option>
-            ))}
-          </select>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-sm mb-1">{t("selectClient")}</label>
+            <select className="input" value={clientId} onChange={(e) => setClientId(e.target.value)} required>
+              <option value="">—</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} {c.broker_name ? `— ${c.broker_name}` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm mb-1">{t("broker")}</label>
+            <select className="input" value={brokerId} onChange={(e) => setBrokerId(e.target.value)} required>
+              <option value="">—</option>
+              {brokers.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} ({b.default_currency})
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-slate-500 mt-1">{t("brokerPerStatementHint")}</p>
+          </div>
         </div>
         <div>
           <label className="block text-sm mb-1">{t("selectFile")}</label>
@@ -258,6 +317,50 @@ export default function UploadClient({ clients }: { clients: ClientOpt[] }) {
                 </div>
               </div>
 
+              {item.data && !item.error && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-200 pt-3">
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">{t("broker")}</label>
+                    <select
+                      className="input"
+                      value={item.broker_id ?? ""}
+                      onChange={(e) => {
+                        const bid = e.target.value || null;
+                        updateItemMeta(item.id, {
+                          broker_id: bid,
+                          // If user hasn't manually overridden currency, refresh to new broker's default
+                          currency: item.currency ?? brokerDefaultCurrency(bid),
+                        });
+                      }}
+                    >
+                      <option value="">—</option>
+                      {brokers.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name} ({b.default_currency})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">{t("currency")}</label>
+                    <select
+                      className="input"
+                      value={item.currency}
+                      onChange={(e) => updateItemMeta(item.id, { currency: e.target.value as Currency })}
+                    >
+                      {SUPPORTED_CURRENCIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                    {item.data.currency && item.data.currency !== item.currency && (
+                      <p className="text-xs text-amber-600 mt-1">
+                        {t("currencyDetectedHint")}: {item.data.currency}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {item.data && !item.error && expandedId === item.id && (
                 <ExtractedEditor
                   extracted={item.data}
@@ -333,9 +436,9 @@ function ExtractedEditor({
                   <td>{h.description ?? "—"}</td>
                   <td>{h.asset_type ?? "—"}</td>
                   <td className="text-right">{h.quantity ?? "—"}</td>
-                  <td className="text-right">{fmtMoney(h.price)}</td>
-                  <td className="text-right">{fmtMoney(h.market_value)}</td>
-                  <td className="text-right">{fmtMoney(h.unrealized_gl)}</td>
+                  <td className="text-right">{fmtMoney(h.price, extracted.currency ?? "USD")}</td>
+                  <td className="text-right">{fmtMoney(h.market_value, extracted.currency ?? "USD")}</td>
+                  <td className="text-right">{fmtMoney(h.unrealized_gl, extracted.currency ?? "USD")}</td>
                 </tr>
               ))}
             </tbody>
@@ -367,7 +470,7 @@ function ExtractedEditor({
                   <td>{x.action ?? "—"}</td>
                   <td className="font-mono">{x.symbol ?? "—"}</td>
                   <td className="text-right">{x.quantity ?? "—"}</td>
-                  <td className="text-right">{fmtMoney(x.amount)}</td>
+                  <td className="text-right">{fmtMoney(x.amount, extracted.currency ?? "USD")}</td>
                 </tr>
               ))}
             </tbody>

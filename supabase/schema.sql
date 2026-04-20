@@ -25,6 +25,8 @@ create table if not exists public.brokers (
   id uuid primary key default gen_random_uuid(),
   name text not null unique,
   country text,
+  default_currency text not null default 'USD'
+    check (default_currency in ('USD', 'EUR', 'ARS')),
   created_at timestamptz not null default now()
 );
 
@@ -39,6 +41,7 @@ create table if not exists public.clients (
   user_id uuid unique references auth.users(id) on delete cascade,
   full_name text not null,
   email text not null,
+  -- Legacy: clients may have a "default" broker, but each statement owns its own broker_id.
   broker_id uuid references public.brokers(id) on delete set null,
   account_number text,
   is_active boolean not null default true,
@@ -53,6 +56,10 @@ create table if not exists public.statements (
   period_end date,
   year int,
   month int,
+  -- Native currency of all monetary columns in this row.
+  currency text not null default 'USD' check (currency in ('USD', 'EUR', 'ARS')),
+  -- 1 unit of `currency` = fx_to_usd USD at period_end.
+  fx_to_usd numeric,
   beginning_value numeric,
   ending_value numeric,
   deposits numeric,
@@ -70,6 +77,8 @@ create table if not exists public.statements (
 
 create index if not exists statements_client_idx on public.statements (client_id, period_end desc);
 create index if not exists statements_period_idx on public.statements (year, month);
+create index if not exists statements_broker_idx on public.statements (broker_id, period_end desc);
+create index if not exists statements_currency_idx on public.statements (currency);
 
 create table if not exists public.holdings (
   id uuid primary key default gen_random_uuid(),
@@ -103,6 +112,20 @@ create table if not exists public.transactions (
 );
 create index if not exists transactions_statement_idx on public.transactions(statement_id);
 create index if not exists transactions_date_idx on public.transactions(date);
+
+-- FX rates cache. Normalized: base='USD', quote in ('EUR','ARS').
+-- rate = units of `quote` per 1 `base`. So USD→ARS rate≈1000 means 1 USD buys 1000 ARS.
+create table if not exists public.fx_rates (
+  id uuid primary key default gen_random_uuid(),
+  date date not null,
+  base text not null,
+  quote text not null,
+  rate numeric not null,
+  source text,
+  created_at timestamptz not null default now(),
+  unique (date, base, quote)
+);
+create index if not exists fx_rates_lookup_idx on public.fx_rates(base, quote, date desc);
 
 create table if not exists public.access_logs (
   id uuid primary key default gen_random_uuid(),
@@ -142,6 +165,7 @@ alter table public.statements    enable row level security;
 alter table public.holdings      enable row level security;
 alter table public.transactions  enable row level security;
 alter table public.access_logs   enable row level security;
+alter table public.fx_rates      enable row level security;
 
 -- profiles: users can read/update their own; admin full access.
 drop policy if exists "profiles self read"    on public.profiles;
@@ -242,6 +266,19 @@ drop policy if exists "access_logs admin read" on public.access_logs;
 create policy "access_logs admin read"
   on public.access_logs for select to authenticated
   using (public.is_admin());
+
+-- fx_rates: authenticated users can read (needed to render dashboard in
+-- the currency they pick). Writes go through service-role API.
+drop policy if exists "fx_rates read"      on public.fx_rates;
+drop policy if exists "fx_rates admin all" on public.fx_rates;
+
+create policy "fx_rates read"
+  on public.fx_rates for select to authenticated
+  using (true);
+
+create policy "fx_rates admin all"
+  on public.fx_rates for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
 
 -- ---------------------------------------------------------------------
 -- Seed initial brokers
