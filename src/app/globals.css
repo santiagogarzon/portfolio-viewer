@@ -3,8 +3,10 @@
 @tailwind utilities;
 
 :root {
-  --bg: #f8fafc;
+  --bg: #f6f7fb;
   --fg: #0f172a;
+  --brand-grad-from: #2563eb;
+  --brand-grad-to: #7c3aed;
 }
 
 html, body {
@@ -13,7 +15,10 @@ html, body {
 
 body {
   color: var(--fg);
-  background: var(--bg);
+  background:
+    radial-gradient(1200px 600px at 0% -10%, rgba(37, 99, 235, 0.06), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(124, 58, 237, 0.05), transparent 55%),
+    var(--bg);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
 }
@@ -30,11 +35,44 @@ body {
 }
 
 .card {
-  @apply rounded-lg border border-slate-200 bg-white p-5 shadow-sm;
+  @apply rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_-4px_rgba(15,23,42,0.05)];
 }
 
+.card-hero {
+  @apply relative overflow-hidden rounded-3xl border border-slate-900/10 p-6 text-white shadow-[0_10px_30px_-10px_rgba(37,99,235,0.45)];
+  background:
+    radial-gradient(600px 240px at 100% 0%, rgba(255,255,255,0.20), transparent 60%),
+    linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #7c3aed 100%);
+}
+
+.card-stat {
+  @apply relative rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:shadow-[0_8px_22px_-12px_rgba(15,23,42,0.2)] hover:-translate-y-0.5;
+}
+
+.stat-label {
+  @apply text-[11px] font-medium uppercase tracking-wider text-slate-500;
+}
+.stat-value {
+  @apply mt-1 text-2xl font-semibold tracking-tight text-slate-900;
+}
+.stat-hint {
+  @apply text-xs text-slate-400 mt-0.5 leading-snug;
+}
+
+.section-title {
+  @apply text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 mb-3;
+}
+
+.chip {
+  @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors;
+}
+.chip-active    { @apply chip bg-slate-900 text-white border-slate-900; }
+.chip-brand     { @apply chip bg-brand-600 text-white border-brand-600; }
+.chip-default   { @apply chip bg-white text-slate-700 border-slate-300 hover:border-slate-500; }
+.chip-muted     { @apply chip bg-slate-100 text-slate-400 border-slate-200 hover:border-slate-400; }
+
 .table-wrap {
-  @apply overflow-x-auto rounded-lg border border-slate-200 bg-white;
+  @apply overflow-x-auto rounded-2xl border border-slate-200/80 bg-white;
 }
 .table {
   @apply w-full text-sm;

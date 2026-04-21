@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { isSupportedCurrency } from "@/lib/fx";
 
 export async function POST(req: Request) {
-  const { supabase } = await requireAdmin();
+  const { supabase, user } = await requireAdmin();
   const body = await req.json();
   const defaultCurrency = isSupportedCurrency(body.default_currency) ? body.default_currency : "USD";
   const { data, error } = await supabase
@@ -12,6 +12,7 @@ export async function POST(req: Request) {
       name: body.name,
       country: body.country || null,
       default_currency: defaultCurrency,
+      created_by: user.id,
     })
     .select()
     .single();

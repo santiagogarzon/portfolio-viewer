@@ -55,6 +55,8 @@ export type Holding = {
   cost_basis: number | null;
   unrealized_gl: number | null;
   pct_of_account: number | null;
+  est_yield: number | null;
+  est_annual_income: number | null;
 };
 
 export type Tx = {

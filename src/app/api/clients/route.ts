@@ -4,7 +4,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { generateTempPassword } from "@/lib/tempPassword";
 
 export async function POST(req: Request) {
-  await requireAdmin();
+  const { user } = await requireAdmin();
   const body = await req.json();
   const { full_name, email, broker_id, account_number } = body;
   if (!full_name || !email) {
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: profErr.message }, { status: 400 });
   }
 
-  // 3. Create client row
+  // 3. Create client row — owned by the admin who is creating it.
   const { data: clientRow, error: clientErr } = await admin
     .from("clients")
     .insert({
@@ -47,6 +47,7 @@ export async function POST(req: Request) {
       email,
       broker_id: broker_id || null,
       account_number: account_number || null,
+      created_by: user.id,
     })
     .select()
     .single();

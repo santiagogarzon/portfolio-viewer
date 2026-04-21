@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "./supabase/server";
 
-export type Role = "admin" | "client";
+export type Role = "admin" | "client" | "owner";
 
 export async function getSessionWithProfile() {
   const supabase = await createSupabaseServerClient();
@@ -27,9 +27,18 @@ export async function requireUser() {
   };
 }
 
+/** Any staff user: tenant admin OR global owner. */
 export async function requireAdmin() {
   const data = await requireUser();
-  if (data.profile.role !== "admin") redirect("/dashboard");
+  const role = data.profile.role as Role | undefined;
+  if (role !== "admin" && role !== "owner") redirect("/dashboard");
+  return data;
+}
+
+/** Super-admin only (global scope). */
+export async function requireOwner() {
+  const data = await requireUser();
+  if ((data.profile.role as Role) !== "owner") redirect("/admin");
   return data;
 }
 
@@ -37,4 +46,12 @@ export async function requireClient() {
   const data = await requireUser();
   if (data.profile.role !== "client") redirect("/admin");
   return data;
+}
+
+export function isOwnerRole(role: unknown): role is "owner" {
+  return role === "owner";
+}
+
+export function isStaffRole(role: unknown): role is "admin" | "owner" {
+  return role === "admin" || role === "owner";
 }

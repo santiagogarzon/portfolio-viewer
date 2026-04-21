@@ -161,6 +161,37 @@ const DICT: Dict = {
     es: "Tipo de cambio no disponible — mostrando en moneda original donde aplique.",
     en: "FX rate unavailable — showing in native currency where applicable.",
   },
+  // Performance chart / returns
+  performanceTitle: { es: "Rendimiento neto", en: "Net performance" },
+  performanceHint: {
+    es: "% del retorno de inversión mensual (sin depósitos ni retiros). La línea muestra el acumulado compuesto.",
+    en: "Monthly investment return % (excludes deposits & withdrawals). Line shows compounded YTD.",
+  },
+  monthlyReturnPct: { es: "Mensual", en: "Monthly" },
+  compoundedYtd: { es: "Acumulado YTD", en: "Compounded YTD" },
+  annualizedReturn: { es: "Anualizado", en: "Annualized" },
+  annualizedHint: {
+    es: "Proyección del rendimiento si este ritmo se sostiene 12 meses.",
+    en: "Projected return if this pace holds for 12 months.",
+  },
+  bestMonth: { es: "Mejor mes", en: "Best month" },
+  worstMonth: { es: "Peor mes", en: "Worst month" },
+  positiveMonths: { es: "Meses positivos", en: "Positive months" },
+  overview: { es: "Resumen", en: "Overview" },
+  dividendsActual: { es: "Cobrado", en: "Received" },
+  dividendsProjected: { es: "Proyectado", en: "Projected" },
+  dividendsProjectionHint: {
+    es: "Estimado con el ingreso anual de los holdings actuales (pro-rateado por el resto del año).",
+    en: "Estimated from the current holdings' annual income, prorated across the remaining months.",
+  },
+  dividendsYtdReceived: { es: "Cobrado YTD", en: "Received YTD" },
+  dividendsRemaining: { es: "Proyectado restante", en: "Projected remaining" },
+  dividendsTotalEstimate: { es: "Total estimado del año", en: "Estimated annual total" },
+  estimatedYield: { es: "Yield estimado", en: "Estimated yield" },
+  unhealthyStatementsNote: {
+    es: "Algunos statements quedaron excluidos del cálculo de % por datos inconsistentes (revisá la extracción).",
+    en: "Some statements were excluded from % calculations due to inconsistent data (review extraction).",
+  },
 };
 
 type I18nCtx = {

@@ -11,11 +11,14 @@ create extension if not exists "pgcrypto";
 -- ---------------------------------------------------------------------
 
 -- Profiles (1:1 with auth.users). Role drives authorization.
+--   admin  — tenant admin: sees only the clients/brokers they created.
+--   owner  — super admin: sees everything (bypasses tenant scoping).
+--   client — end user: sees only their own data.
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
   full_name text,
-  role text not null check (role in ('admin', 'client')),
+  role text not null check (role in ('admin', 'client', 'owner')),
   broker_id uuid,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
@@ -27,8 +30,12 @@ create table if not exists public.brokers (
   country text,
   default_currency text not null default 'USD'
     check (default_currency in ('USD', 'EUR', 'ARS')),
+  -- Admin who created the broker. Scoped by RLS so each admin only sees
+  -- their own brokers. NULL rows are legacy and visible only to owner.
+  created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
+create index if not exists brokers_created_by_idx on public.brokers(created_by);
 
 -- broker FK now that brokers exists
 alter table public.profiles
@@ -45,8 +52,12 @@ create table if not exists public.clients (
   broker_id uuid references public.brokers(id) on delete set null,
   account_number text,
   is_active boolean not null default true,
+  -- Admin who created this client. Scoped by RLS so each admin only sees
+  -- their own clients. NULL rows are legacy and visible only to owner.
+  created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
+create index if not exists clients_created_by_idx on public.clients(created_by);
 
 create table if not exists public.statements (
   id uuid primary key default gen_random_uuid(),
@@ -138,7 +149,9 @@ create table if not exists public.access_logs (
 );
 
 -- ---------------------------------------------------------------------
--- Helper: is_admin() — checks role column on profiles.
+-- Helpers:
+--   is_admin() — true for both 'admin' and 'owner'.
+--   is_owner() — true only for 'owner' (super admin, global scope).
 -- ---------------------------------------------------------------------
 create or replace function public.is_admin()
 returns boolean
@@ -149,11 +162,25 @@ set search_path = public
 as $$
   select exists (
     select 1 from public.profiles
-    where id = auth.uid() and role = 'admin'
+    where id = auth.uid() and role in ('admin', 'owner')
+  );
+$$;
+
+create or replace function public.is_owner()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'owner'
   );
 $$;
 
 grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_owner() to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Row Level Security
@@ -167,10 +194,13 @@ alter table public.transactions  enable row level security;
 alter table public.access_logs   enable row level security;
 alter table public.fx_rates      enable row level security;
 
--- profiles: users can read/update their own; admin full access.
+-- profiles: users read/update their own; admin can manage the profiles
+-- of the clients they created; owner has full access.
 drop policy if exists "profiles self read"    on public.profiles;
 drop policy if exists "profiles self update"  on public.profiles;
 drop policy if exists "profiles admin all"    on public.profiles;
+drop policy if exists "profiles admin own"    on public.profiles;
+drop policy if exists "profiles owner all"    on public.profiles;
 
 create policy "profiles self read"
   on public.profiles for select to authenticated
@@ -181,38 +211,67 @@ create policy "profiles self update"
   using (id = auth.uid())
   with check (id = auth.uid() and role = (select role from public.profiles where id = auth.uid()));
 
-create policy "profiles admin all"
+create policy "profiles admin own"
   on public.profiles for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (
+    id = auth.uid()
+    or id in (select user_id from public.clients where created_by = auth.uid())
+  )
+  with check (
+    id = auth.uid()
+    or id in (select user_id from public.clients where created_by = auth.uid())
+  );
 
--- brokers: any authenticated user can read; admin can write.
-drop policy if exists "brokers read"      on public.brokers;
-drop policy if exists "brokers admin all" on public.brokers;
+create policy "profiles owner all"
+  on public.profiles for all to authenticated
+  using (public.is_owner()) with check (public.is_owner());
+
+-- brokers: readable by any authenticated user (names aren't sensitive and
+-- the dashboard needs them); admins can write their own; owner writes all.
+drop policy if exists "brokers read"       on public.brokers;
+drop policy if exists "brokers admin all"  on public.brokers;
+drop policy if exists "brokers admin own"  on public.brokers;
+drop policy if exists "brokers owner all"  on public.brokers;
 
 create policy "brokers read"
   on public.brokers for select to authenticated
   using (true);
 
-create policy "brokers admin all"
+create policy "brokers admin own"
   on public.brokers for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (created_by = auth.uid())
+  with check (created_by = auth.uid());
 
--- clients: client sees only their own row; admin full access.
+create policy "brokers owner all"
+  on public.brokers for all to authenticated
+  using (public.is_owner()) with check (public.is_owner());
+
+-- clients: a client sees their own row; admin sees only rows they created;
+-- owner sees all.
 drop policy if exists "clients self read"  on public.clients;
 drop policy if exists "clients admin all"  on public.clients;
+drop policy if exists "clients admin own"  on public.clients;
+drop policy if exists "clients owner all"  on public.clients;
 
 create policy "clients self read"
   on public.clients for select to authenticated
-  using (user_id = auth.uid() or public.is_admin());
+  using (user_id = auth.uid());
 
-create policy "clients admin all"
+create policy "clients admin own"
   on public.clients for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (created_by = auth.uid())
+  with check (created_by = auth.uid());
+
+create policy "clients owner all"
+  on public.clients for all to authenticated
+  using (public.is_owner()) with check (public.is_owner());
 
 -- statements: clients see only PUBLISHED statements of their own client row;
--- admin full access.
+-- admins see statements of clients they created; owner sees all.
 drop policy if exists "statements client read" on public.statements;
 drop policy if exists "statements admin all"   on public.statements;
+drop policy if exists "statements admin own"   on public.statements;
+drop policy if exists "statements owner all"   on public.statements;
 
 create policy "statements client read"
   on public.statements for select to authenticated
@@ -221,14 +280,24 @@ create policy "statements client read"
     and client_id in (select id from public.clients where user_id = auth.uid())
   );
 
-create policy "statements admin all"
+create policy "statements admin own"
   on public.statements for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (
+    client_id in (select id from public.clients where created_by = auth.uid())
+  )
+  with check (
+    client_id in (select id from public.clients where created_by = auth.uid())
+  );
 
--- holdings & transactions: clients can read rows linked to their published
--- statements; admin full access.
+create policy "statements owner all"
+  on public.statements for all to authenticated
+  using (public.is_owner()) with check (public.is_owner());
+
+-- holdings & transactions: inherit scope from the owning statement → client.
 drop policy if exists "holdings client read" on public.holdings;
 drop policy if exists "holdings admin all"   on public.holdings;
+drop policy if exists "holdings admin own"   on public.holdings;
+drop policy if exists "holdings owner all"   on public.holdings;
 
 create policy "holdings client read"
   on public.holdings for select to authenticated
@@ -240,12 +309,31 @@ create policy "holdings client read"
     )
   );
 
-create policy "holdings admin all"
+create policy "holdings admin own"
   on public.holdings for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (
+    statement_id in (
+      select s.id from public.statements s
+      join public.clients c on c.id = s.client_id
+      where c.created_by = auth.uid()
+    )
+  )
+  with check (
+    statement_id in (
+      select s.id from public.statements s
+      join public.clients c on c.id = s.client_id
+      where c.created_by = auth.uid()
+    )
+  );
+
+create policy "holdings owner all"
+  on public.holdings for all to authenticated
+  using (public.is_owner()) with check (public.is_owner());
 
 drop policy if exists "transactions client read" on public.transactions;
 drop policy if exists "transactions admin all"   on public.transactions;
+drop policy if exists "transactions admin own"   on public.transactions;
+drop policy if exists "transactions owner all"   on public.transactions;
 
 create policy "transactions client read"
   on public.transactions for select to authenticated
@@ -257,9 +345,26 @@ create policy "transactions client read"
     )
   );
 
-create policy "transactions admin all"
+create policy "transactions admin own"
   on public.transactions for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (
+    statement_id in (
+      select s.id from public.statements s
+      join public.clients c on c.id = s.client_id
+      where c.created_by = auth.uid()
+    )
+  )
+  with check (
+    statement_id in (
+      select s.id from public.statements s
+      join public.clients c on c.id = s.client_id
+      where c.created_by = auth.uid()
+    )
+  );
+
+create policy "transactions owner all"
+  on public.transactions for all to authenticated
+  using (public.is_owner()) with check (public.is_owner());
 
 -- access_logs: only admin can read. Inserts happen via service-role API route.
 drop policy if exists "access_logs admin read" on public.access_logs;
@@ -296,15 +401,33 @@ insert into storage.buckets (id, name, public)
   values ('statements', 'statements', false)
 on conflict (id) do nothing;
 
--- Storage policies: admin full access; clients can read objects that live
--- under their own client id folder (path convention: <client_id>/<filename>).
-drop policy if exists "statements admin storage"  on storage.objects;
-drop policy if exists "statements client storage" on storage.objects;
+-- Storage policies: admin manages only files under client folders they
+-- own; owner manages everything; clients can read their own client's files.
+-- Path convention: <client_id>/<filename>.
+drop policy if exists "statements admin storage"      on storage.objects;
+drop policy if exists "statements admin own storage"  on storage.objects;
+drop policy if exists "statements owner storage"      on storage.objects;
+drop policy if exists "statements client storage"     on storage.objects;
 
-create policy "statements admin storage"
+create policy "statements admin own storage"
   on storage.objects for all to authenticated
-  using (bucket_id = 'statements' and public.is_admin())
-  with check (bucket_id = 'statements' and public.is_admin());
+  using (
+    bucket_id = 'statements'
+    and (storage.foldername(name))[1] in (
+      select id::text from public.clients where created_by = auth.uid()
+    )
+  )
+  with check (
+    bucket_id = 'statements'
+    and (storage.foldername(name))[1] in (
+      select id::text from public.clients where created_by = auth.uid()
+    )
+  );
+
+create policy "statements owner storage"
+  on storage.objects for all to authenticated
+  using (bucket_id = 'statements' and public.is_owner())
+  with check (bucket_id = 'statements' and public.is_owner());
 
 create policy "statements client storage"
   on storage.objects for select to authenticated
