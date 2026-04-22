@@ -47,7 +47,6 @@ export async function POST(req: Request) {
       email,
       broker_id: broker_id || null,
       account_number: account_number || null,
-      created_by: user.id,
     })
     .select()
     .single();

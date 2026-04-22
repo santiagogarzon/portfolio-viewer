@@ -106,8 +106,9 @@ function LoginInner() {
           <div style={{
             fontFamily: "var(--f-serif)",
             fontSize: 52,
-            lineHeight: 1.02,
-            letterSpacing: "-0.02em",
+            lineHeight: 1.12,
+            letterSpacing: "0.02em",
+            fontOpticalSizing: "auto",
             color: "#fff",
           }}>
             Wealth,<br />clearly consolidated.
@@ -153,8 +154,9 @@ function LoginInner() {
           <h1 style={{
             fontFamily: "var(--f-serif)",
             fontSize: 40,
-            lineHeight: 1.05,
-            letterSpacing: "-0.02em",
+            lineHeight: 1.12,
+            letterSpacing: "0.015em",
+            fontOpticalSizing: "auto",
             margin: "0 0 8px",
             color: "var(--navy-900)",
           }}>

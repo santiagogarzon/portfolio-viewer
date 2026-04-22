@@ -623,7 +623,7 @@ export default function Dashboard({
           <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr 1fr", gap: 24, marginTop: 26, alignItems: "end" }}>
             <div>
               <div className="eyebrow" style={{ color: "#9FB6D6" }}>{t("currentValue")}</div>
-              <div style={{ fontFamily: "var(--f-serif)", fontSize: 52, lineHeight: 1, letterSpacing: "-0.02em", marginTop: 4, color: "#fff" }} className="tnum">
+              <div style={{ fontFamily: "var(--f-serif)", fontSize: 52, lineHeight: 1, letterSpacing: "0.01em", marginTop: 4, color: "#fff" }} className="tnum">
                 {fmtMoney(currentValueDisplay, displayCcy)}
               </div>
             </div>

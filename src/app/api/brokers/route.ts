@@ -12,7 +12,6 @@ export async function POST(req: Request) {
       name: body.name,
       country: body.country || null,
       default_currency: defaultCurrency,
-      created_by: user.id,
     })
     .select()
     .single();
