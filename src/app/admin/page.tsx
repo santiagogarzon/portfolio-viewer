@@ -12,21 +12,22 @@ export default async function AdminHome() {
   ]);
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Admin</h1>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Link href="/admin/clients" className="card hover:border-brand-500">
-          <div className="text-sm text-slate-500">Clients</div>
-          <div className="text-3xl font-semibold">{clients ?? 0}</div>
-        </Link>
-        <Link href="/admin/brokers" className="card hover:border-brand-500">
-          <div className="text-sm text-slate-500">Brokers</div>
-          <div className="text-3xl font-semibold">{brokers ?? 0}</div>
-        </Link>
-        <Link href="/admin/statements" className="card hover:border-brand-500">
-          <div className="text-sm text-slate-500">Statements</div>
-          <div className="text-3xl font-semibold">{statements ?? 0}</div>
-        </Link>
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      <div>
+        <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.01em", color: "var(--ink-900)" }}>Admin</h1>
+        <p style={{ marginTop: 4, color: "var(--ink-500)", fontSize: 14 }}>Panel de administración</p>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+        {[
+          { href: "/admin/clients", label: "Clientes", count: clients ?? 0 },
+          { href: "/admin/brokers", label: "Brokers", count: brokers ?? 0 },
+          { href: "/admin/statements", label: "Statements", count: statements ?? 0 },
+        ].map((item) => (
+          <Link key={item.href} href={item.href} className="card card-stat" style={{ padding: "20px 22px", display: "block" }}>
+            <div className="stat-label">{item.label}</div>
+            <div className="stat-value tnum">{item.count}</div>
+          </Link>
+        ))}
       </div>
     </div>
   );

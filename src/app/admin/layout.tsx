@@ -1,14 +1,16 @@
 import { requireAdmin } from "@/lib/auth";
-import NavHeader from "@/components/NavHeader";
+import Sidebar from "@/components/Sidebar";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, profile } = await requireAdmin();
+  const { user } = await requireAdmin();
   return (
-    <div>
-      <NavHeader role="admin" email={user.email ?? ""} />
-      <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+    <div className="app">
+      <Sidebar role="admin" email={user.email ?? ""} />
+      <div className="page-shell">
+        <main className="page">{children}</main>
+      </div>
     </div>
   );
 }
