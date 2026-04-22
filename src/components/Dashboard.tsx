@@ -545,178 +545,159 @@ export default function Dashboard({
   const isBrokerActive = (id: string) => selectedBrokerIds == null || selectedBrokerIds.has(id);
 
   return (
-    <div className="space-y-8">
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       {/* Hero / Header */}
       <div className="card-hero">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-white/70">
-              {t("overview")}
-              {adminBadge && (
-                <span className="ml-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] tracking-normal">
-                  Admin preview
-                </span>
-              )}
-            </div>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight">{client.full_name}</h1>
-            <p className="mt-1 text-sm text-white/75">
-              {client.account_number ? client.account_number : "—"}
-              {brokers.length > 0 && (
-                <>
-                  {" · "}
-                  {selectedBrokerLabel}
-                </>
-              )}
-            </p>
-            <div className="mt-6 flex flex-wrap items-end gap-8">
-              <div>
-                <div className="text-xs uppercase tracking-wider text-white/70">{t("currentValue")}</div>
-                <div className="mt-1 text-4xl font-semibold tracking-tight">
-                  {fmtMoney(currentValueDisplay, displayCcy)}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-white/70">
-                  {isAnnual ? t("netYtdReturn") : t("netMonthReturn")}
-                </div>
-                {(() => {
-                  const pct = isAnnual ? netYtdPct : netMonthPct;
-                  const abs = isAnnual ? netYtdAbs : netMonthAbs;
-                  const positive = (pct ?? abs) >= 0;
-                  return (
-                    <div
-                      className={`mt-1 inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ${
-                        positive ? "bg-emerald-400/25 text-emerald-100" : "bg-red-400/25 text-red-100"
-                      }`}
-                    >
-                      <span aria-hidden>{positive ? "▲" : "▼"}</span>
-                      {pct != null ? fmtPct(pct) : fmtMoney(abs, displayCcy)}
-                      {pct != null && (
-                        <span className="text-white/75">· {fmtMoney(abs, displayCcy)}</span>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-white/70">{t("annualizedReturn")}</div>
-                <div
-                  className={`mt-1 text-2xl font-semibold tracking-tight ${
-                    annualizedPct == null
-                      ? "text-white/70"
-                      : annualizedPct >= 0
-                      ? "text-emerald-200"
-                      : "text-red-200"
-                  }`}
-                >
-                  {annualizedPct != null ? fmtPct(annualizedPct) : "—"}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Filters */}
-          <div className="grid grid-cols-3 gap-2 text-xs text-slate-900 sm:min-w-[360px]">
-            <div>
-              <label className="block text-[10px] font-medium uppercase tracking-wider text-white/70">
-                {t("currency")}
-              </label>
-              <select
-                className="mt-1 w-full rounded-md border border-white/20 bg-white/90 px-2.5 py-1.5 text-sm text-slate-900 backdrop-blur focus:outline-none focus:ring-2 focus:ring-white/50"
-                value={displayCcy}
-                onChange={(e) => setDisplayCcy(e.target.value as Currency)}
-              >
-                {SUPPORTED_CURRENCIES.map((c) => (
-                  <option key={c} value={c}>{CURRENCY_LABEL[c]}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-medium uppercase tracking-wider text-white/70">
-                {t("year")}
-              </label>
-              <select
-                className="mt-1 w-full rounded-md border border-white/20 bg-white/90 px-2.5 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-white/50"
-                value={year}
-                onChange={(e) => { setYear(Number(e.target.value)); setMonth("all"); }}
-              >
-                {availableYears.length === 0 && <option value={latestYear}>{latestYear}</option>}
-                {availableYears.map((y) => (<option key={y} value={y}>{y}</option>))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-medium uppercase tracking-wider text-white/70">
-                {t("month")}
-              </label>
-              <select
-                className="mt-1 w-full rounded-md border border-white/20 bg-white/90 px-2.5 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-white/50"
-                value={month === "all" ? "all" : String(month)}
-                onChange={(e) => setMonth(e.target.value === "all" ? "all" : Number(e.target.value))}
-              >
-                <option value="all">{t("annual")}</option>
-                {Array.from(new Set(yearStatements.map((s) => s.month).filter((m): m is number => m != null)))
-                  .sort((a, b) => a - b)
-                  .map((m) => (
-                    <option key={m} value={m}>{monthName(m, lang)}</option>
-                  ))}
-              </select>
-            </div>
-            {latestFxToUsd[displayCcy] == null && displayCcy !== "USD" && (
-              <p className="col-span-3 mt-1 text-[11px] text-amber-200">{t("fxUnavailable")}</p>
-            )}
-          </div>
+        {/* Pill accents */}
+        <div style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: .24 }} aria-hidden>
+          <div style={{ position: "absolute", width: 360, height: 44, background: "#2BA6EE", borderRadius: 999, top: -20, right: -40, transform: "rotate(-45deg)" }} />
+          <div style={{ position: "absolute", width: 280, height: 44, background: "#2DB3A8", borderRadius: 999, top: 60, right: -80, transform: "rotate(-45deg)" }} />
+          <div style={{ position: "absolute", width: 220, height: 44, background: "#6CC3F5", borderRadius: 999, top: 140, right: -20, transform: "rotate(-45deg)" }} />
         </div>
 
-        {/* Broker chips inside hero for tight layout */}
-        {brokers.length > 1 && (
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-white/70 mr-1">
-              {t("brokers")}
-            </span>
-            <button
-              type="button"
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                selectedBrokerIds == null
-                  ? "bg-white text-slate-900 border-white"
-                  : "bg-white/10 text-white border-white/30 hover:bg-white/20"
-              }`}
-              onClick={selectAllBrokers}
-            >
-              {t("allBrokers")}
-            </button>
-            {brokers.map((b) => {
-              const active = isBrokerActive(b.id) && selectedBrokerIds != null;
-              const visible = isBrokerActive(b.id);
-              return (
-                <button
-                  key={b.id}
-                  type="button"
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                    active
-                      ? "bg-white text-slate-900 border-white"
-                      : visible
-                      ? "bg-white/10 text-white border-white/30 hover:bg-white/20"
-                      : "bg-transparent text-white/50 border-white/20 hover:text-white/80"
-                  }`}
-                  onClick={() => toggleBroker(b.id)}
-                >
-                  {b.name}
-                  <span className="ml-1 opacity-70">({b.default_currency})</span>
-                </button>
-              );
-            })}
+        <div style={{ position: "relative", padding: "26px 30px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 20 }}>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#9FB6D6" }}>
+                <div className="eyebrow" style={{ color: "#9FB6D6" }}>{t("overview")}</div>
+                {adminBadge && (
+                  <span style={{ background: "rgba(255,183,77,0.18)", color: "#FFD28A", border: "1px solid rgba(255,183,77,0.3)", borderRadius: 999, padding: "2px 10px", fontSize: 10, textTransform: "uppercase", letterSpacing: ".09em", fontWeight: 600 }}>
+                    Admin preview
+                  </span>
+                )}
+              </div>
+              <h1 style={{ fontFamily: "var(--f-serif)", fontSize: 44, lineHeight: 1, marginTop: 8, letterSpacing: "-0.015em", color: "#fff", margin: "8px 0 0" }}>
+                {client.full_name}
+              </h1>
+              <p style={{ marginTop: 6, color: "#9FB6D6", fontSize: 13 }}>
+                {client.account_number ? client.account_number : "—"}
+                {brokers.length > 0 && <> · {selectedBrokerLabel}</>}
+              </p>
+            </div>
+
+            {/* Filters */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, minWidth: 340 }}>
+              {[
+                {
+                  label: t("currency"),
+                  value: displayCcy,
+                  onChange: (v: string) => setDisplayCcy(v as Currency),
+                  options: SUPPORTED_CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] })),
+                },
+                {
+                  label: t("year"),
+                  value: String(year),
+                  onChange: (v: string) => { setYear(Number(v)); setMonth("all"); },
+                  options: (availableYears.length === 0 ? [latestYear] : availableYears).map((y) => ({ value: String(y), label: String(y) })),
+                },
+                {
+                  label: t("month"),
+                  value: month === "all" ? "all" : String(month),
+                  onChange: (v: string) => setMonth(v === "all" ? "all" : Number(v)),
+                  options: [
+                    { value: "all", label: t("annual") },
+                    ...Array.from(new Set(yearStatements.map((s) => s.month).filter((m): m is number => m != null)))
+                      .sort((a, b) => a - b)
+                      .map((m) => ({ value: String(m), label: monthName(m, lang) })),
+                  ],
+                },
+              ].map((f, i) => (
+                <div key={i}>
+                  <div style={{ color: "#9FB6D6", fontSize: 10, textTransform: "uppercase", letterSpacing: ".09em", marginBottom: 3, fontWeight: 600 }}>{f.label}</div>
+                  <select
+                    value={f.value}
+                    onChange={(e) => f.onChange(e.target.value)}
+                    style={{ width: "100%", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 9, padding: "7px 10px", fontSize: 13, fontWeight: 500, color: "#fff", fontFamily: "var(--f-sans)", cursor: "pointer", outline: "none" }}
+                  >
+                    {f.options.map((o) => <option key={o.value} value={o.value} style={{ background: "var(--navy-800)", color: "#fff" }}>{o.label}</option>)}
+                  </select>
+                </div>
+              ))}
+              {latestFxToUsd[displayCcy] == null && displayCcy !== "USD" && (
+                <p style={{ gridColumn: "1 / -1", marginTop: 4, fontSize: 11, color: "#FFD28A" }}>{t("fxUnavailable")}</p>
+              )}
+            </div>
           </div>
-        )}
+
+          {/* Key metrics */}
+          <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr 1fr", gap: 24, marginTop: 26, alignItems: "end" }}>
+            <div>
+              <div className="eyebrow" style={{ color: "#9FB6D6" }}>{t("currentValue")}</div>
+              <div style={{ fontFamily: "var(--f-serif)", fontSize: 52, lineHeight: 1, letterSpacing: "-0.02em", marginTop: 4, color: "#fff" }} className="tnum">
+                {fmtMoney(currentValueDisplay, displayCcy)}
+              </div>
+            </div>
+            {(() => {
+              const pct = isAnnual ? netYtdPct : netMonthPct;
+              const abs = isAnnual ? netYtdAbs : netMonthAbs;
+              const pos = (pct ?? abs) >= 0;
+              return (
+                <div style={{ padding: "8px 12px", background: pos ? "rgba(14,159,110,0.14)" : "rgba(215,38,61,0.14)", border: `1px solid ${pos ? "rgba(59,199,181,0.3)" : "rgba(215,38,61,0.3)"}`, borderRadius: 10 }}>
+                  <div className="eyebrow" style={{ color: "#9FB6D6" }}>{isAnnual ? t("netYtdReturn") : t("netMonthReturn")}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 18, fontWeight: 600, marginTop: 4, color: pos ? "#6FE0C4" : "#FF8A99" }} className="tnum">
+                    <span>{pos ? "▲" : "▼"}</span>
+                    <span>{pct != null ? fmtPct(pct) : fmtMoney(abs, displayCcy)}</span>
+                    {pct != null && <span style={{ fontSize: 13, fontWeight: 400, opacity: .75 }}>· {fmtMoney(abs, displayCcy)}</span>}
+                  </div>
+                </div>
+              );
+            })()}
+            <div>
+              <div className="eyebrow" style={{ color: "#9FB6D6" }}>{t("annualizedReturn")}</div>
+              <div style={{ fontSize: 22, fontWeight: 600, marginTop: 4, color: annualizedPct == null ? "rgba(255,255,255,0.5)" : annualizedPct >= 0 ? "#6FE0C4" : "#FF8A99" }} className="tnum">
+                {annualizedPct != null ? fmtPct(annualizedPct) : "—"}
+              </div>
+            </div>
+          </div>
+
+          {/* Broker chips */}
+          {brokers.length > 1 && (
+            <div style={{ marginTop: 22, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              <span className="eyebrow" style={{ color: "#9FB6D6", marginRight: 4 }}>{t("brokers")}</span>
+              <button
+                type="button"
+                onClick={selectAllBrokers}
+                style={{
+                  borderRadius: 999, border: "1px solid", padding: "4px 12px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "var(--f-sans)",
+                  background: selectedBrokerIds == null ? "#fff" : "rgba(255,255,255,0.1)",
+                  color: selectedBrokerIds == null ? "var(--navy-900)" : "#fff",
+                  borderColor: selectedBrokerIds == null ? "#fff" : "rgba(255,255,255,0.3)",
+                }}
+              >
+                {t("allBrokers")}
+              </button>
+              {brokers.map((b) => {
+                const active = isBrokerActive(b.id) && selectedBrokerIds != null;
+                const visible = isBrokerActive(b.id);
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => toggleBroker(b.id)}
+                    style={{
+                      borderRadius: 999, border: "1px solid", padding: "4px 12px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "var(--f-sans)",
+                      background: active ? "#fff" : "rgba(255,255,255,0.1)",
+                      color: active ? "var(--navy-900)" : visible ? "#fff" : "rgba(255,255,255,0.4)",
+                      borderColor: active ? "#fff" : visible ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.15)",
+                    }}
+                  >
+                    {b.name} <span style={{ opacity: .7 }}>({b.default_currency})</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       {!hasData ? (
-        <div className="card text-slate-500">{t("noData")}</div>
+        <div className="card" style={{ padding: "20px 22px", color: "var(--ink-500)" }}>{t("noData")}</div>
       ) : (
         <>
           {/* ── Investment performance (market only, excludes cash flows) ── */}
           <div>
             <div className="section-title">{t("metricsNetTitle")}</div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
               <MetricCard
                 label={t("currentValue")}
                 value={fmtMoney(currentValueDisplay, displayCcy)}
@@ -752,46 +733,28 @@ export default function Dashboard({
           </div>
 
           {/* ── Performance chart (monthly % + compounded + annualized) ── */}
-          <div className="card">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="card" style={{ padding: "24px 28px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
               <div>
-                <h2 className="text-base font-semibold text-slate-900">{t("performanceTitle")}</h2>
-                <p className="mt-1 text-xs text-slate-500 max-w-lg leading-snug">{t("performanceHint")}</p>
+                <h2 style={{ fontSize: 16, fontWeight: 600, color: "var(--ink-900)" }}>{t("performanceTitle")}</h2>
+                <p style={{ marginTop: 4, fontSize: 12.5, color: "var(--ink-500)", maxWidth: 480 }}>{t("performanceHint")}</p>
               </div>
-              <div className="grid grid-cols-3 gap-3 sm:gap-6 text-right">
-                <div>
-                  <div className="stat-label">{t("compoundedYtd")}</div>
-                  <div className={`mt-0.5 text-lg font-semibold tabular-nums ${
-                    compoundedYtdPct == null
-                      ? "text-slate-400"
-                      : compoundedYtdPct >= 0
-                      ? "text-emerald-600"
-                      : "text-red-600"
-                  }`}>
-                    {compoundedYtdPct != null ? fmtPct(compoundedYtdPct) : "—"}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px 24px", textAlign: "right" }}>
+                {[
+                  { label: t("compoundedYtd"), value: compoundedYtdPct != null ? fmtPct(compoundedYtdPct) : "—", colored: true, v: compoundedYtdPct },
+                  { label: t("annualizedReturn"), value: annualizedPct != null ? fmtPct(annualizedPct) : "—", colored: true, v: annualizedPct },
+                  { label: t("positiveMonths"), value: `${positiveMonths}/${performanceData.length}`, colored: false, v: null },
+                ].map((s, i) => (
+                  <div key={i}>
+                    <div className="stat-label">{s.label}</div>
+                    <div style={{ marginTop: 2, fontSize: 17, fontWeight: 600, color: s.colored ? (s.v == null ? "var(--ink-300)" : s.v >= 0 ? "var(--pos)" : "var(--neg)") : "var(--ink-900)" }} className="tnum">
+                      {s.value}
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <div className="stat-label">{t("annualizedReturn")}</div>
-                  <div className={`mt-0.5 text-lg font-semibold tabular-nums ${
-                    annualizedPct == null
-                      ? "text-slate-400"
-                      : annualizedPct >= 0
-                      ? "text-emerald-600"
-                      : "text-red-600"
-                  }`}>
-                    {annualizedPct != null ? fmtPct(annualizedPct) : "—"}
-                  </div>
-                </div>
-                <div>
-                  <div className="stat-label">{t("positiveMonths")}</div>
-                  <div className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">
-                    {positiveMonths}/{performanceData.length}
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
-            <div className="mt-4">
+            <div style={{ marginTop: 16 }}>
               <PerformanceChart
                 data={performanceData}
                 monthlyLabel={t("monthlyReturnPct")}
@@ -799,28 +762,22 @@ export default function Dashboard({
               />
             </div>
             {adminBadge && unhealthyCount > 0 && (
-              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              <div className="admin-banner" style={{ marginTop: 12 }}>
                 {t("unhealthyStatementsNote")} ({unhealthyCount})
               </div>
             )}
             {(bestMonth || worstMonth) && performanceData.length > 0 && (
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                 {bestMonth && (
-                  <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 px-4 py-3 text-xs">
-                    <span className="font-medium uppercase tracking-wider text-emerald-700">
-                      {t("bestMonth")}
-                    </span>
-                    <span className="ml-2 text-slate-600">{bestMonth.label}</span>
-                    <span className="ml-2 font-semibold text-emerald-700">{fmtPct(bestMonth.monthPct)}</span>
+                  <div style={{ padding: "10px 14px", borderRadius: 10, background: "var(--pos-bg)", border: "1px solid rgba(14,159,110,0.2)" }}>
+                    <span className="eyebrow" style={{ color: "var(--pos)" }}>{t("bestMonth")}</span>
+                    <span className="tnum" style={{ marginLeft: 10, color: "var(--pos)", fontWeight: 600 }}>{bestMonth.label} · {fmtPct(bestMonth.monthPct)}</span>
                   </div>
                 )}
                 {worstMonth && (
-                  <div className="rounded-xl border border-red-100 bg-red-50/50 px-4 py-3 text-xs">
-                    <span className="font-medium uppercase tracking-wider text-red-700">
-                      {t("worstMonth")}
-                    </span>
-                    <span className="ml-2 text-slate-600">{worstMonth.label}</span>
-                    <span className="ml-2 font-semibold text-red-700">{fmtPct(worstMonth.monthPct)}</span>
+                  <div style={{ padding: "10px 14px", borderRadius: 10, background: "var(--neg-bg)", border: "1px solid rgba(215,38,61,0.2)" }}>
+                    <span className="eyebrow" style={{ color: "var(--neg)" }}>{t("worstMonth")}</span>
+                    <span className="tnum" style={{ marginLeft: 10, color: "var(--neg)", fontWeight: 600 }}>{worstMonth.label} · {fmtPct(worstMonth.monthPct)}</span>
                   </div>
                 )}
               </div>
@@ -830,7 +787,7 @@ export default function Dashboard({
           {/* ── Account total + cash flows ── */}
           <div>
             <div className="section-title">{t("metricsAccountTitle")}</div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
               {!isAnnual && (
                 <MetricCard
                   label={t("monthReturn")}
@@ -857,27 +814,25 @@ export default function Dashboard({
           </div>
 
           {/* ── Evolution + composition ── */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="card lg:col-span-2">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold text-slate-900">{t("portfolioEvolution")}</h2>
-                <span className="text-xs text-slate-400">{isAnnual ? t("annual") : monthName(month as number, lang)}</span>
+          <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: 16 }}>
+            <div className="card" style={{ padding: "24px 28px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <h2 style={{ fontSize: 16, fontWeight: 600, color: "var(--ink-900)" }}>{t("portfolioEvolution")}</h2>
+                <span style={{ fontSize: 12, color: "var(--ink-400)" }}>{isAnnual ? t("annual") : monthName(month as number, lang)}</span>
               </div>
-              <div className="mt-3">
+              <div style={{ marginTop: 12 }}>
                 <EvolutionChart data={evolutionData} />
               </div>
             </div>
-            <div className="card">
-              <h2 className="text-base font-semibold text-slate-900">{t("composition")}</h2>
-              <div className="mt-3">
-                <CompositionChart data={compositionData} onSelect={setTypeFilter} selected={typeFilter} />
-              </div>
+            <div className="card" style={{ padding: "24px 28px" }}>
+              <h2 style={{ fontSize: 16, fontWeight: 600, color: "var(--ink-900)", marginBottom: 12 }}>{t("composition")}</h2>
+              <CompositionChart data={compositionData} onSelect={setTypeFilter} selected={typeFilter} />
             </div>
           </div>
 
           {/* ── Holdings ── */}
-          <div className="card">
-            <h2 className="text-base font-semibold text-slate-900 mb-3">{t("holdings")}</h2>
+          <div className="card" style={{ padding: "24px 28px" }}>
+            <h2 style={{ fontSize: 16, fontWeight: 600, color: "var(--ink-900)", marginBottom: 12 }}>{t("holdings")}</h2>
             <HoldingsTable
               holdings={focusHoldings}
               typeFilter={typeFilter}
@@ -887,27 +842,25 @@ export default function Dashboard({
           </div>
 
           {/* ── Dividends chart (incluye proyección para meses futuros) ── */}
-          <div className="card">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="card" style={{ padding: "24px 28px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
               <div>
-                <h2 className="text-base font-semibold text-slate-900">{t("dividendsIncome")}</h2>
+                <h2 style={{ fontSize: 16, fontWeight: 600, color: "var(--ink-900)" }}>{t("dividendsIncome")}</h2>
                 {dividendsRemainingProjected > 0 && (
-                  <p className="mt-1 text-xs text-slate-500 max-w-md leading-snug">
-                    {t("dividendsProjectionHint")}
-                  </p>
+                  <p style={{ marginTop: 4, fontSize: 12.5, color: "var(--ink-500)", maxWidth: 400 }}>{t("dividendsProjectionHint")}</p>
                 )}
               </div>
-              <div className="grid grid-cols-3 gap-3 sm:gap-6 text-right">
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px 24px", textAlign: "right" }}>
                 <div>
                   <div className="stat-label">{t("dividendsYtdReceived")}</div>
-                  <div className="mt-0.5 text-lg font-semibold tabular-nums text-emerald-700">
+                  <div style={{ marginTop: 2, fontSize: 17, fontWeight: 600, color: "var(--pos)" }} className="tnum">
                     {fmtMoney(dividendsYtdActual, displayCcy)}
                   </div>
                 </div>
                 {dividendsRemainingProjected > 0 && (
                   <div>
                     <div className="stat-label">{t("dividendsRemaining")}</div>
-                    <div className="mt-0.5 text-lg font-semibold tabular-nums text-emerald-500">
+                    <div style={{ marginTop: 2, fontSize: 17, fontWeight: 600, color: "var(--teal-500)" }} className="tnum">
                       +{fmtMoney(dividendsRemainingProjected, displayCcy)}
                     </div>
                   </div>
@@ -915,14 +868,14 @@ export default function Dashboard({
                 {dividendsRemainingProjected > 0 && (
                   <div>
                     <div className="stat-label">{t("dividendsTotalEstimate")}</div>
-                    <div className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">
+                    <div style={{ marginTop: 2, fontSize: 17, fontWeight: 600, color: "var(--ink-900)" }} className="tnum">
                       {fmtMoney(dividendsYtdActual + dividendsRemainingProjected, displayCcy)}
                     </div>
                   </div>
                 )}
               </div>
             </div>
-            <div className="mt-4">
+            <div style={{ marginTop: 16 }}>
               <DividendsChart
                 data={dividendBars}
                 actualLabel={t("dividendsActual")}
@@ -933,8 +886,8 @@ export default function Dashboard({
           </div>
 
           {/* ── Transactions ── */}
-          <div className="card">
-            <h2 className="text-base font-semibold text-slate-900 mb-3">{t("transactions")}</h2>
+          <div className="card" style={{ padding: "24px 28px" }}>
+            <h2 style={{ fontSize: 16, fontWeight: 600, color: "var(--ink-900)", marginBottom: 12 }}>{t("transactions")}</h2>
             <TransactionsTable transactions={focusTransactions} currency={displayCcy} />
           </div>
         </>

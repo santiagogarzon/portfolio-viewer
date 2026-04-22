@@ -7,31 +7,46 @@ export default function MetricCard({
   value: string;
   delta?: string;
   positive?: boolean;
-  /** Short line under the label (e.g. what is included / excluded). */
   hint?: string;
-  /** Optional emoji or single-character icon to anchor the top-right. */
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="card-stat">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+    <div className="card card-stat" style={{ padding: "20px 22px" }}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ minWidth: 0 }}>
           <div className="stat-label">{label}</div>
           {hint && <div className="stat-hint">{hint}</div>}
         </div>
         {icon && (
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-500 text-sm">
+          <div style={{
+            width: 28,
+            height: 28,
+            borderRadius: 7,
+            background: "var(--paper-2)",
+            display: "grid",
+            placeItems: "center",
+            color: "var(--ink-400)",
+            fontSize: 13,
+            flexShrink: 0,
+          }}>
             {icon}
           </div>
         )}
       </div>
-      <div className="stat-value">{value}</div>
+      <div className="stat-value tnum">{value}</div>
       {delta && (
-        <div
-          className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-            positive ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
-          }`}
-        >
+        <div style={{
+          marginTop: 8,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 5,
+          borderRadius: 999,
+          padding: "3px 9px",
+          fontSize: 12,
+          fontWeight: 500,
+          background: positive ? "var(--pos-bg)" : "var(--neg-bg)",
+          color: positive ? "var(--pos)" : "var(--neg)",
+        }}>
           <span aria-hidden>{positive ? "▲" : "▼"}</span>
           {delta}
         </div>

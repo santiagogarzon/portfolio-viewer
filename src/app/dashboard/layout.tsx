@@ -1,14 +1,16 @@
 import { requireClient } from "@/lib/auth";
-import NavHeader from "@/components/NavHeader";
+import Sidebar from "@/components/Sidebar";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, profile } = await requireClient();
+  const { user } = await requireClient();
   return (
-    <div>
-      <NavHeader role="client" email={user.email ?? ""} />
-      <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+    <div className="app">
+      <Sidebar role="client" email={user.email ?? ""} />
+      <div className="page-shell">
+        <main className="page">{children}</main>
+      </div>
     </div>
   );
 }
